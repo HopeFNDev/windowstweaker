@@ -310,16 +310,15 @@ void cpuTweaks() {
     regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Processor", "Capabilities", 0x0007e066);
     regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\PriorityControl", "IRQ8Priority", 1);
     regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\PriorityControl", "IRQ0Priority", 2);
-    run("powercfg -setacvalueindex scheme_current sub_processor CPMINCORES 100 >nul 2>&1");
-    run("powercfg -setacvalueindex scheme_current sub_processor PROCTHROTTLEMIN 100 >nul 2>&1");
+    run("powercfg -setacvalueindex scheme_current sub_processor CPMINCORES 50 >nul 2>&1");
+    run("powercfg -setacvalueindex scheme_current sub_processor PROCTHROTTLEMIN 50 >nul 2>&1");
     run("powercfg -setacvalueindex scheme_current sub_processor PROCTHROTTLEMAX 100 >nul 2>&1");
-    run("powercfg -setacvalueindex scheme_current sub_processor IDLEDISABLE 1 >nul 2>&1");
+    run("powercfg -setacvalueindex scheme_current sub_processor IDLEDISABLE 0 >nul 2>&1");
     run("powercfg -setacvalueindex scheme_current sub_processor PERFBOOSTMODE 2 >nul 2>&1");
     run("powercfg -setacvalueindex scheme_current SUB_PCIEXPRESS ASPM 0 >nul 2>&1");
     run("powercfg -setactive scheme_current >nul 2>&1");
     taskDone();
 }
-
 void usbTweaks() {
     taskStart("usb tweaks");
     regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\USB", "DisableSelectiveSuspend", 1);
@@ -492,8 +491,8 @@ void additionalTweaks() {
     regSZ(HKEY_CURRENT_USER, "Control Panel\\Accessibility\\ToggleKeys", "Flags", "58");
     regSZ(HKEY_CURRENT_USER, "Control Panel\\Keyboard", "KeyboardSpeed", "31");
     regSZ(HKEY_CURRENT_USER, "Control Panel\\Keyboard", "KeyboardDelay", "0");
-    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "NoLazyMode", 1);
-    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "AlwaysOn", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "NoLazyMode", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "AlwaysOn", 0);
     run("schtasks /Change /TN \"\\Microsoft\\Windows\\Defrag\\ScheduledDefrag\" /Disable >nul 2>&1");
     taskDone();
 }
