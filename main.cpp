@@ -34,6 +34,13 @@ void taskDone() {
     fflush(stdout);
 }
 
+void createRestorePoint() {
+    taskStart("creating restore point");
+    run("powershell -Command \"Enable-ComputerRestore -Drive $env:SystemDrive\" >nul 2>&1");
+    run("powershell -Command \"Checkpoint-Computer -Description 'Pre-WinSetupApp' -RestorePointType 'MODIFY_SETTINGS'\" >nul 2>&1");
+    taskDone();
+}
+
 void regDWORD(HKEY root, const char* subKey, const char* name, DWORD val) {
     spin();
     HKEY hKey;
@@ -175,7 +182,7 @@ void disableServices() {
         "XboxNetApiSvc", "Fax", "RetailDemo", "MessagingService", "OneSyncSvc",
         "BITS", "RemoteRegistry", "seclogon",
         "diagnosticshub.standardcollector.service", "WdiServiceHost", "WdiSystemHost",
-        "DPS", "NlaSvc", "diagsvc"
+        "DPS", "diagsvc"
     };
     char cmd[256];
     for (int i = 0; i < sizeof(svcs)/sizeof(svcs[0]); i++) {
@@ -371,7 +378,7 @@ void disableTasks() {
 
 void networkTweaks() {
     taskStart("network optimization");
-    run("netsh int tcp set global autotuninglevel=disabled >nul 2>&1");
+    run("netsh int tcp set global autotuninglevel=normal >nul 2>&1");
     run("netsh int tcp set global chimney=disabled >nul 2>&1");
     run("netsh int tcp set global dca=disabled >nul 2>&1");
     run("netsh int tcp set global netdma=disabled >nul 2>&1");
@@ -379,10 +386,7 @@ void networkTweaks() {
     run("netsh int tcp set global timestamps=disabled >nul 2>&1");
     run("netsh int tcp set global rss=enabled >nul 2>&1");
     run("netsh int tcp set global congestionprovider=ctcp >nul 2>&1");
-    run("netsh winsock reset >nul 2>&1");
-    run("netsh int ip reset >nul 2>&1");
-    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters", "DisableTaskOffload", 1);
-    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters", "DisabledComponents", 0xff);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters", "DisabledComponents", 0x20);
     regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters", "DisableIPSourceRouting", 2);
     regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "Enabled", 0);
     taskDone();
@@ -497,6 +501,189 @@ void additionalTweaks() {
     taskDone();
 }
 
+void extendedCpuTweaks() {
+    taskStart("extended cpu tweaks");
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\ControlSet001\\Control\\Class{4d36e968-e325-11ce-bfc1-08002be10318}\\0000", "PerfTargetEnable", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\ControlSet001\\Control\\Class{4d36e968-e325-11ce-bfc1-08002be10318}\\0000", "RmEnableBoostClock", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\ControlSet001\\Control\\Class{4d36e968-e325-11ce-bfc1-08002be10318}\\0000", "EnableAggressivePStateBoost", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Processor\\Power\\PerfBoostMode", "Enable", 2);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control", "ThreadBoostType", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control", "ThreadSchedulingModel", 2);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel", "PerfIsoEnabled", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Processor", "DisableAsserts", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Quota System", "EnableCpuQuota", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel", "DisableTsx", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\ControlSet001\\Control\\Session Manager\\kernel", "DisableTsx", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Power\\EnergyEstimation\\TaggedEnergy", "DisableTaggedEnergyLogging", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Power\\EnergyEstimation\\TaggedEnergy", "TelemetryMaxApplication", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Power\\EnergyEstimation\\TaggedEnergy", "TelemetryMaxTagPerApplication", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows\\DWM", "EnableCpuClipping", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Processor\\Power\\HTScheduling", "Enable", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\NUMA", "SplitLargeNodes", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\ControlSet001\\Control\\Session Manager\\Memory Management", "IoPageLockLimit", 0x7a1200);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\ControlSet001\\Control\\Session Manager\\Memory Management", "FeatureSettings", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\ControlSet001\\Control\\Session Manager\\Memory Management", "EnableCfg", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management", "EnableCfg", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management", "MoveImages", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel", "DisableExceptionChainValidation", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager", "ProtectionMode", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel", "DistributeTimers", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power", "CoalescingTimerInterval", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management", "CoalescingTimerInterval", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel", "CoalescingTimerInterval", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Executive", "CoalescingTimerInterval", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Session Manager", "CoalescingTimerInterval", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Power\\ModernSleep", "CoalescingTimerInterval", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\Power", "CoalescingTimerInterval", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control", "CoalescingTimerInterval", 0);
+    taskDone();
+}
+
+void extendedDirectXTweaks() {
+    taskStart("extended directx tweaks");
+    regDWORD(HKEY_CURRENT_USER, "Software\\Microsoft\\DirectX\\GraphicsSettings", "SwapEffectUpgradeCache", 1);
+    regDWORD(HKEY_CURRENT_USER, "Software\\Microsoft\\DirectX\\GraphicsSettings", "SpecificGPUOptionApplicable", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\DXGKrnl", "MonitorLatencyTolerance", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\DXGKrnl", "MonitorRefreshLatencyTolerance", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "DisableDP2", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D", "DisableDP2", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "D3DXDoNotMute", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D", "D3DXDoNotMute", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "DisableDDSCAPSInDDSD", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "DisableDDSCAPSInDDSD", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "EmulationOnly", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectMusic", "DisableHWAcceleration", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectMusic", "DisableHWAcceleration", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "EmulatePointSprites", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "EmulatePointSprites", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D\\Drivers", "ForceRgbRasterizer", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D\\Drivers", "ForceRgbRasterizer", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "EmulateStateBlocks", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "EmulateStateBlocks", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "DisableMMX", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "DisableMMX", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "DisableMMX", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D", "DisableMMX", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "MMXFastPath", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D", "MMXFastPath", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "UseMMXForRGB", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D", "UseMMXForRGB", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D\\Drivers", "UseMMXForRGB", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D\\Drivers", "UseMMXForRGB", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D\\Drivers", "EnumSeparateMMX", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D\\Drivers", "EnumSeparateMMX", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D", "FlipNoVsync", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "EnableDebugging", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "FullDebug", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "DisableDM", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "EnableMultimonDebugging", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "LoadDebugRuntime", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "ForceNoSysLock", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "ForceNoSysLock", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "ModeXOnly", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "ModeXOnly", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "DisableAGPSupport", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "DisableAGPSupport", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "UseNonLocalVidMem", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "UseNonLocalVidMem", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "UseNonLocalVidMem", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D", "UseNonLocalVidMem", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "EnablePrintScreen", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "EnablePrintScreen", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectDraw", "VGABuffer", 21181233);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\DirectDraw", "VGABuffer", 21181233);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "VGABuffer", 21181233);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D", "VGABuffer", 21181233);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Direct3D", "FewVertices", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Wow6432Node\\Microsoft\\Direct3D", "FewVertices", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\ControlSet001\\Control\\Class{4d36e968-e325-11ce-bfc1-08002be10318}\\0000", "EnableShaderCache", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\ControlSet001\\Control\\Class{4d36e968-e325-11ce-bfc1-08002be10318}\\0000", "EnableVirtualTopologySupport", 1);
+    regDWORD(HKEY_CURRENT_USER, "Software\\DirectX", "PerformanceMode", 1);
+    regDWORD(HKEY_CURRENT_USER, "Software\\DirectX", "GameMode", 1);
+    taskDone();
+}
+
+void extendedDiskTweaks() {
+    taskStart("extended disk tweaks");
+    run("reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\stornvme\\Parameters\\Device\" /v MaxIORequests /t REG_DWORD /d 64 /f >nul 2>&1");
+    run("reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\nvme064\\Parameters\\Device\" /v MaxIORequests /t REG_DWORD /d 64 /f >nul 2>&1");
+    HKEY hKey;
+    if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services", 0, KEY_READ, &hKey) == ERROR_SUCCESS) {
+        char sub[256];
+        DWORD idx = 0;
+        DWORD len;
+        while (1) {
+            len = sizeof(sub);
+            if (RegEnumKeyExA(hKey, idx++, sub, &len, NULL, NULL, NULL, NULL) != ERROR_SUCCESS)
+                break;
+            char path[512];
+            HKEY hSub;
+            sprintf(path, "SYSTEM\\CurrentControlSet\\Services\\%s", sub);
+            if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, path, 0, KEY_READ, &hSub) == ERROR_SUCCESS) {
+                DWORD val;
+                DWORD sz = sizeof(DWORD);
+                if (RegQueryValueExA(hSub, "EnableHIPM", NULL, NULL, (BYTE*)&val, &sz) == ERROR_SUCCESS) {
+                    regDWORD(HKEY_LOCAL_MACHINE, path, "EnableHIPM", 0);
+                    regDWORD(HKEY_LOCAL_MACHINE, path, "EnableDIPM", 0);
+                    regDWORD(HKEY_LOCAL_MACHINE, path, "EnableHDDParking", 0);
+                }
+                RegCloseKey(hSub);
+            }
+        }
+        RegCloseKey(hKey);
+    }
+    taskDone();
+}
+
+void extendedMouseTweaks() {
+    taskStart("extended mouse tweaks");
+    run("reg add \"HKU\\.DEFAULT\\Control Panel\\Mouse\" /v MouseSpeed /t REG_SZ /d 0 /f >nul 2>&1");
+    run("reg add \"HKU\\.DEFAULT\\Control Panel\\Mouse\" /v MouseThreshold1 /t REG_SZ /d 0 /f >nul 2>&1");
+    run("reg add \"HKU\\.DEFAULT\\Control Panel\\Mouse\" /v MouseThreshold2 /t REG_SZ /d 0 /f >nul 2>&1");
+    run("reg add \"HKCU\\Control Panel\\Mouse\" /v SmoothMouseXCurve /t REG_BINARY /d 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 /f >nul 2>&1");
+    run("reg add \"HKCU\\Control Panel\\Mouse\" /v SmoothMouseYCurve /t REG_BINARY /d 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 /f >nul 2>&1");
+    taskDone();
+}
+
+void gamePriorityTweaks() {
+    taskStart("game priority tweaks");
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\csgo.exe\\PerfOptions", "CpuPriorityClass", 3);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\csgo.exe\\PerfOptions", "IoPriority", 3);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\csgo.exe\\PerfOptions", "PagePriority", 5);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\cod.exe\\PerfOptions", "CpuPriorityClass", 3);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\cod.exe\\PerfOptions", "IoPriority", 3);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\cod.exe\\PerfOptions", "PagePriority", 5);
+    taskDone();
+}
+
+void extendedGpuTweaks() {
+    taskStart("extended gpu tweaks");
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers", "RmGpsPsEnablePerCpuCoreDpc", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\\Power", "RmGpsPsEnablePerCpuCoreDpc", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\nvlddmkm", "RmGpsPsEnablePerCpuCoreDpc", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\nvlddmkm\\NVAPI", "RmGpsPsEnablePerCpuCoreDpc", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\nvlddmkm\\Global\\NVTweak", "RmGpsPsEnablePerCpuCoreDpc", 1);
+    taskDone();
+}
+
+void extendedNetworkTweaks() {
+    taskStart("extended network tweaks");
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters", "NegativeCacheTime", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters", "NetFailureCacheTime", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters", "NegativeSOACacheTime", 0);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters", "ForwardBufferMemory", 0x24a00);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters", "NumForwardPackets", 0x24a);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters", "MaxForwardBufferMemory", 0x24a00);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters", "MaxNumForwardPackets", 0x24a);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters", "MaxFreeTcbs", 65536);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\ServiceProvider", "LocalPriority", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\ServiceProvider", "NetbtPriority", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\ServiceProvider", "HostsPriority", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\ServiceProvider", "DnsPriority", 1);
+    regDWORD(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\MSMQ\\Parameters", "TCPNoDelay", 1);
+    taskDone();
+}
+
 int main() {
     char conhost[MAX_PATH];
     GetSystemDirectoryA(conhost, MAX_PATH);
@@ -532,6 +719,7 @@ int main() {
     }
     print("windows setup app");
     print("");
+    createRestorePoint();
     tweakRegistry();
     disableServices();
     bcdTweaks();
@@ -550,6 +738,13 @@ int main() {
     fullscreenTweaks();
     debloatApps();
     additionalTweaks();
+    extendedCpuTweaks();
+    extendedDirectXTweaks();
+    extendedDiskTweaks();
+    extendedMouseTweaks();
+    gamePriorityTweaks();
+    extendedGpuTweaks();
+    extendedNetworkTweaks();
     print("");
     print("all tweaks applied. restart your computer.");
     print("press enter to exit...");
